@@ -1,12 +1,12 @@
 // ==WindhawkMod==
 // @id              explorer-details-better-file-sizes-fsi
 // @name            Better file sizes in Explorer details (FolderSizeIndex)
-// @description     Enhances file size display in Explorer details with instant disk-backed folder sizes via FolderSizeIndex daemon (no Everything required), human-readable units (MB/GB), and optional IEC notation
-// @version         1.6
-// @author          m417z
-// @github          https://github.com/m417z
-// @twitter         https://twitter.com/m417z
-// @homepage        https://m417z.com/
+// @description     Instant disk-backed folder sizes in Explorer details via FolderSizeIndex daemon (no Everything required), plus MB/GB and IEC units
+// @version         1.0.0
+// @author          GustavoMartins123
+// @github          https://github.com/GustavoMartins123
+// @homepage        https://github.com/GustavoMartins123/foldersize-index
+// @license         GPL-3.0
 // @include         *
 // @exclude         conhost.exe
 // @exclude         Plex*.exe
@@ -24,12 +24,13 @@
 
 // Source code is published under The GNU General Public License v3.0.
 //
-// Based on explorer-details-better-file-sizes by m417z:
+// Derivative work based on explorer-details-better-file-sizes by m417z:
 // https://github.com/m417z/my-windhawk-mods
-// https://github.com/ramensoftware/windhawk-mods/issues
+// https://github.com/ramensoftware/windhawk-mods/blob/main/mods/explorer-details-better-file-sizes.wh.cpp
 //
-// Derivative work modified to query the local FolderSizeIndex disk-backed
-// daemon over its Windows named pipe instead of voidtools Everything.
+// Modified to query the local FolderSizeIndex disk-backed daemon over its
+// Windows named pipe instead of voidtools Everything.
+// Project repository: https://github.com/GustavoMartins123/foldersize-index
 
 // ==WindhawkModReadme==
 /*
@@ -45,12 +46,20 @@ enabled in the mod settings using one of the following methods:
 
 ### Via FolderSizeIndex daemon
 
-FolderSizeIndex is a local disk-backed background daemon that indexes NTFS
-volumes via the MFT and USN journal and serves instant folder sizes over a
-Windows named pipe (default: `\\.\pipe\FolderSizeIndex`), with no voidtools
-Everything installation required.
+[FolderSizeIndex](https://github.com/GustavoMartins123/foldersize-index) is an
+open-source, disk-backed Windows background service written in Rust that indexes
+NTFS volumes via the `$MFT` and USN Change Journal into per-volume SQLite WAL
+databases and serves instant folder sizes over a local Windows named pipe
+(default: `\\.\pipe\FolderSizeIndex`), with minimal RAM/virtual-memory usage and
+no voidtools Everything installation required.
 
-* Start the FolderSizeIndex daemon.
+* Download or build `fsi-daemon.exe` from
+  [GustavoMartins123/foldersize-index](https://github.com/GustavoMartins123/foldersize-index)
+  and install/start the Windows service:
+  ```powershell
+  fsi-daemon.exe install-service --db-dir C:\ProgramData\FolderSizeIndex --batch-interval-ms 2000
+  Start-Service FolderSizeIndex
+  ```
 * Set **Show folder sizes** in the mod's settings to **Enabled via
   FolderSizeIndex daemon** (enabled by default).
 * Optionally customize **FolderSizeIndex Named Pipe** if your daemon listens on
@@ -83,6 +92,14 @@ Use the International Electronic Commission terms: KB → KiB, MB → MiB, GB �
 For a curious read on the topic, check out the following old (2009) blog post by
 a Microsoft employee: [Why does Explorer use the term KB instead of
 KiB?](https://devblogs.microsoft.com/oldnewthing/20090611-00/?p=17933).
+
+## Credits & License
+
+Based on
+[explorer-details-better-file-sizes](https://github.com/ramensoftware/windhawk-mods/blob/main/mods/explorer-details-better-file-sizes.wh.cpp)
+by **m417z**, licensed under **GPL-3.0**. Modified to use the
+[FolderSizeIndex](https://github.com/GustavoMartins123/foldersize-index) daemon
+in place of voidtools Everything.
 */
 // ==/WindhawkModReadme==
 

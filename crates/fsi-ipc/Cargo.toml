@@ -1,0 +1,9 @@
+[package]
+name = "fsi-ipc"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+fsi-core.workspace = true
+windows-sys.workspace = true

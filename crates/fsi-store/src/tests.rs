@@ -1356,3 +1356,62 @@ fn unicode_accented_case_insensitive_folder_lookup() {
     assert_eq!(reader.query_folder_size(&segs(&["ÜBUNG"])).unwrap(), Some(333));
     assert_eq!(reader.query_folder_size(&segs(&["café"])).unwrap(), None);
 }
+
+#[test]
+fn bulk_finish_and_checkpoint_truncate_zero_out_wal_file() {
+    let dir = tempdir().unwrap();
+    let db_path = dir.path().join("vol_W.db");
+    let mut store = VolumeStore::open(&db_path, "W:").unwrap();
+
+    let meta = sample_meta("W:", 21, 500);
+    let mut ingest = store.begin_full_rescan(&meta).unwrap();
+    ingest
+        .push_dir(&DirRecord {
+            frn: 10,
+            parent_frn: NTFS_ROOT_FRN,
+            name: "Data".to_string(),
+            is_reparse: false,
+        })
+        .unwrap();
+    for i in 0..200u64 {
+        ingest
+            .push_file(&FileRecord {
+                frn: 100 + i,
+                parent_frn: 10,
+                size: 1024,
+                ext: "bin".to_string(),
+            })
+            .unwrap();
+    }
+    let snap = ingest.finish(&meta).unwrap();
+    assert_eq!(snap.total_bytes, 200 * 1024);
+
+    let mut wal_os = db_path.as_os_str().to_os_string();
+    wal_os.push("-wal");
+    let wal_path = std::path::PathBuf::from(wal_os);
+    let wal_len_after_finish = std::fs::metadata(&wal_path).map(|m| m.len()).unwrap_or(0);
+    assert_eq!(wal_len_after_finish, 0);
+
+    store
+        .apply_usn_batch(&UsnBatch {
+            journal_id: 21,
+            next_usn: 600,
+            changes: vec![FsChange::UpsertFile {
+                frn: 999,
+                parent_frn: 10,
+                size: 4096,
+                ext: "dat".to_string(),
+                extra_parents: vec![],
+            }],
+        })
+        .unwrap();
+
+    let (busy, _, _) = store.checkpoint_truncate().unwrap();
+    assert_eq!(busy, 0);
+    let wal_len_after_truncate = std::fs::metadata(&wal_path).map(|m| m.len()).unwrap_or(0);
+    assert_eq!(wal_len_after_truncate, 0);
+    assert_eq!(
+        store.query_folder_size(&segs(&["Data"])).unwrap(),
+        Some(200 * 1024 + 4096)
+    );
+}

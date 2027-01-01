@@ -20,7 +20,7 @@ pub use ingest::BulkIngestor;
 use schema::{
     META_STATE, TxGuard, apply_read_only_pragmas, apply_read_write_pragmas, apply_shrink_memory,
     frn_to_sql, initialize_schema, read_metadata as read_metadata_from_conn, register_collations,
-    sql_to_frn, sql_to_u64, u64_to_sql, upsert_meta_key, write_metadata_in_tx,
+    run_wal_checkpoint, sql_to_frn, sql_to_u64, u64_to_sql, upsert_meta_key, write_metadata_in_tx,
 };
 
 pub struct VolumeStore {
@@ -110,6 +110,22 @@ impl VolumeStore {
         apply_shrink_memory(&self.conn, effective_low)
     }
 
+    pub fn checkpoint_truncate(&self) -> Result<(i64, i64, i64), StoreError> {
+        if self.read_only {
+            return Err(StoreError::ReadOnly);
+        }
+        let result = run_wal_checkpoint(&self.conn, "TRUNCATE")?;
+        self.shrink_memory(false)?;
+        Ok(result)
+    }
+
+    pub fn checkpoint_passive(&self) -> Result<(i64, i64, i64), StoreError> {
+        if self.read_only {
+            return Err(StoreError::ReadOnly);
+        }
+        run_wal_checkpoint(&self.conn, "PASSIVE")
+    }
+
     pub fn begin_full_rescan(
         &mut self,
         meta: &VolumeMetadata,
@@ -125,6 +141,7 @@ impl VolumeStore {
             return Err(StoreError::ReadOnly);
         }
         let applied = usn::apply_batch(&self.conn, batch)?;
+        let _ = self.checkpoint_passive();
         self.shrink_memory(false)?;
         Ok(applied)
     }

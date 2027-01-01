@@ -12,7 +12,7 @@ use crate::VolumeStore;
 use crate::error::StoreError;
 use crate::schema::{
     TxGuard, create_secondary_indexes, drop_secondary_indexes, ensure_root_dir, frn_to_sql,
-    u64_to_sql, write_metadata_in_tx,
+    run_optimize, run_wal_checkpoint, u64_to_sql, write_metadata_in_tx,
 };
 
 pub struct BulkIngestor<'a> {
@@ -123,6 +123,8 @@ impl<'a> BulkIngestor<'a> {
             tx.commit()?;
         }
 
+        let _ = run_optimize(&self.store.conn);
+        let _ = run_wal_checkpoint(&self.store.conn, "TRUNCATE");
         self.store.shrink_memory(false)?;
         let snapshot = self.store.status_snapshot()?;
         log_debug!(

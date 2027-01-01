@@ -239,6 +239,26 @@ pub(crate) fn apply_shrink_memory(conn: &Connection, low_memory: bool) -> Result
     Ok(())
 }
 
+pub(crate) fn run_wal_checkpoint(
+    conn: &Connection,
+    mode: &str,
+) -> Result<(i64, i64, i64), StoreError> {
+    let sql = format!("PRAGMA wal_checkpoint({mode});");
+    let result = conn.query_row(&sql, [], |row| {
+        Ok((
+            row.get::<_, i64>(0)?,
+            row.get::<_, i64>(1)?,
+            row.get::<_, i64>(2)?,
+        ))
+    })?;
+    Ok(result)
+}
+
+pub(crate) fn run_optimize(conn: &Connection) -> Result<(), StoreError> {
+    conn.execute_batch("PRAGMA optimize;")?;
+    Ok(())
+}
+
 pub(crate) fn initialize_schema(conn: &Connection, root_path: &str) -> Result<(), StoreError> {
     let tx = TxGuard::begin_immediate(conn)?;
     conn.execute_batch(CREATE_TABLES_SQL)?;

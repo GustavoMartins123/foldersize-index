@@ -612,6 +612,13 @@ fn run_volume_worker(
             return;
         }
     };
+    if let Err(err) = store.checkpoint_truncate() {
+        log_warn!(
+            "daemon",
+            "startup WAL checkpoint skipped on {}: {err}",
+            entry.root_path
+        );
+    }
     entry.set_db_ready(true);
 
     let mut active = initialize_volume(entry, &mut store, walk_fallback, stop_flag);
@@ -722,6 +729,9 @@ fn run_volume_worker(
             }
         }
     }
+
+    entry.clear_idle_readers();
+    let _ = store.checkpoint_truncate();
 }
 
 fn initialize_volume(
@@ -963,8 +973,11 @@ fn run_mft_scan(
     stop_flag: &AtomicBool,
 ) -> ActiveWatcher {
     entry.set_runtime(VolumeState::Scanning, ScanMode::NtfsMft, true);
+    entry.clear_idle_readers();
     match execute_mft_scan(entry, store, serial, stop_flag) {
         MftScanOutcome::Ready(snapshot, records_scanned) => {
+            entry.clear_idle_readers();
+            let _ = store.checkpoint_truncate();
             let meta = store.read_metadata().ok();
             let (journal_id, next_usn) = meta
                 .map(|m| (m.journal_id, m.next_usn))
@@ -1101,9 +1114,12 @@ fn run_walk_scan(
     stop_flag: &AtomicBool,
 ) -> ActiveWatcher {
     entry.set_runtime(VolumeState::Scanning, ScanMode::DirectoryWalk, true);
+    entry.clear_idle_readers();
     let watcher_res = DirectoryChangeWatcher::open(root_dir);
     match execute_walk_scan(entry, store, root_dir, serial, stop_flag) {
         WalkScanOutcome::Ready(snapshot, entries_scanned) => {
+            entry.clear_idle_readers();
+            let _ = store.checkpoint_truncate();
             log_info!(
                 "daemon",
                 "walk scan complete for {}: dirs={} files={} total_bytes={} entries={}",

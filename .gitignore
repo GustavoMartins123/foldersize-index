@@ -1,0 +1,10 @@
+/target/
+/upstream/
+*.db
+*.db-wal
+*.db-shm
+*.dll
+*.pdb
+*.obj
+local-docs/
+scratch/

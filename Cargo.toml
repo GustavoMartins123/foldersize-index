@@ -1,0 +1,42 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/fsi-core",
+    "crates/fsi-store",
+    "crates/fsi-ntfs",
+    "crates/fsi-ipc",
+    "crates/fsi-daemon",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+
+[workspace.dependencies]
+fsi-core = { path = "crates/fsi-core" }
+fsi-store = { path = "crates/fsi-store" }
+fsi-ntfs = { path = "crates/fsi-ntfs" }
+fsi-ipc = { path = "crates/fsi-ipc" }
+rusqlite = { version = "0.32", features = ["bundled"] }
+tempfile = "3"
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Storage_FileSystem",
+    "Win32_System_IO",
+    "Win32_System_Ioctl",
+    "Win32_System_Memory",
+    "Win32_System_Pipes",
+    "Win32_System_ProcessStatus",
+    "Win32_System_Services",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

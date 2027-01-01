@@ -1,0 +1,15 @@
+[package]
+name = "fsi-daemon"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+fsi-core.workspace = true
+fsi-ipc.workspace = true
+fsi-ntfs.workspace = true
+fsi-store.workspace = true
+windows-sys.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

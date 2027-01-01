@@ -6,7 +6,7 @@
 // @author          GustavoMartins123
 // @github          https://github.com/GustavoMartins123
 // @homepage        https://github.com/GustavoMartins123/foldersize-index
-// @license         GPL-3.0
+// @license         GPL-3.0-only
 // @include         *
 // @exclude         conhost.exe
 // @exclude         Plex*.exe
